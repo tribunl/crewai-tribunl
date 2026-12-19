@@ -11,13 +11,9 @@ https://thetribunl.com/pay-on-complete/
 
 ## Install
 
-PyPI publishing is pending. Until it lands, install from GitHub:
-
 ```bash
-pip install "git+https://github.com/tribunl/crewai-tribunl.git@v0.1.0"
+pip install crewai-tribunl
 ```
-
-After PyPI publish, `pip install crewai-tribunl` will work.
 
 Get an API key at https://thetribunl.com/account/ and set it:
 
