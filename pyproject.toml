@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "crewai-tribunl"
+version = "0.1.0"
+description = "CrewAI adapter for Tribunl: Precedent check before submit, independent TEE complete/reject verdict guardrail before proceed or pay, reputation and badge lookup"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Tribunl" }]
+keywords = ["crewai", "crewai-tools", "tribunl", "evaluation", "verdict", "precedent", "guardrail", "agent", "pay-on-complete"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+dependencies = [
+    "crewai>=0.100,<2",
+    "tribunl>=0.1.9",
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.urls]
+Homepage = "https://thetribunl.com"
+Documentation = "https://thetribunl.com/docs/"
+Repository = "https://github.com/tribunl/crewai-tribunl"
+
+[tool.setuptools.packages.find]
+include = ["crewai_tribunl*"]
+
+[tool.setuptools.package-data]
+crewai_tribunl = ["py.typed"]

@@ -1,0 +1,3 @@
+include README.md LICENSE
+global-include *.pyi
+recursive-include crewai_tribunl py.typed

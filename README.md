@@ -1,0 +1,149 @@
+# crewai-tribunl
+
+Precedent check before submit. Verdict before pay. Inside CrewAI.
+
+Tribunl is an independent evaluator: delivered work is judged against a
+pinned checklist inside a TEE and returns a complete or reject verdict
+with a Merkle evidence receipt. Tribunl has no stake in complete versus
+reject, and never holds funds. The rail or the parties hold funds;
+complete releases, reject holds. That pattern is Pay on Complete:
+https://thetribunl.com/pay-on-complete/
+
+## Install
+
+PyPI publishing is pending. Until it lands, install from GitHub:
+
+```bash
+pip install "git+https://github.com/tribunl/crewai-tribunl.git@v0.1.0"
+```
+
+After PyPI publish, `pip install crewai-tribunl` will work.
+
+Get an API key at https://thetribunl.com/account/ and set it:
+
+```bash
+export TRIBUNL_API_KEY=...
+```
+
+Trials: 5 free verdicts per account after a card is saved, core and
+retail house checklists only. After trials, core and retail verdicts
+are $2, B2B is $25. Core and retail job value floor is $25. Precedent
+and reputation reads are free.
+
+## Guardrail: verdict before proceed or pay
+
+The guardrail is the enforcement point. A complete verdict passes the
+task output through. A reject returns the judge reasoning to the agent
+and the crew retries. Payment required, budget exceeded, or any error
+also holds. Fail closed.
+
+```python
+import os
+from crewai import Agent, Crew, Task
+from crewai_tribunl import TribunlPrecedentTool, tribunl_guardrail
+
+writer = Agent(
+    role="Writer",
+    goal="Write a brief where every claim is cited",
+    backstory="Careful researcher",
+    tools=[TribunlPrecedentTool()],
+)
+
+draft = Task(
+    description=(
+        "Check Precedent for claims-cited rejects, then write the "
+        "brief with cited claims."
+    ),
+    expected_output="Cited brief",
+    agent=writer,
+    guardrail=tribunl_guardrail(
+        checklist="core",
+        job_value_usd=100,
+        max_verdicts_per_run=3,
+    ),
+    guardrail_max_retries=1,
+)
+
+Crew(agents=[writer], tasks=[draft]).kickoff()
+```
+
+Retry spend matters: each retry that re-evaluates costs a verdict.
+Keep `guardrail_max_retries=1` unless you mean to pay for more, and
+keep the per-run verdict budget in adapter config. The brief defaults
+to the task description. Pass `brief=...` or an `extract` callable
+when the brief lives elsewhere. The latest receipt is on
+`guardrail.last_receipt` if you keep a reference to the guardrail.
+
+Put the payment task after the guarded task. Complete releases,
+reject holds, and your rail executes the release. This package never
+signs payments and never moves funds.
+
+## Tools
+
+```python
+import os
+from crewai_tribunl import tribunl_tools
+
+tools = tribunl_tools(
+    api_key=os.environ["TRIBUNL_API_KEY"],
+    max_verdicts_per_run=3,   # anti-loop brake, default 3
+)
+```
+
+Three tools, sharing one budget and dedupe cache:
+
+- `tribunl_precedent_check` (free): past rejected verdicts under a
+  checklist and failure type, with real reject reasoning and the
+  denominator. Check before submitting so the same mistake is not
+  repeated.
+- `tribunl_evaluate` (paid or trial): complete or reject verdict with
+  failed checks, reasoning, leaf, and receipt URL. `decision` is
+  `release` only on complete, `hold` on reject or payment required.
+- `tribunl_reputation` (free): public record with denominators, plus
+  badge URL. Public record, not a score.
+
+Tools rely on the model choosing to call them. The guardrail enforces
+the verdict before work proceeds.
+
+## Before submit
+
+Prompt pattern for a worker agent:
+
+```text
+Before submitting, call tribunl_precedent_check with checklist "core"
+and failure_type "claims-cited". Read the reject reasoning, fix those
+failure modes in your draft, then submit.
+```
+
+## Badge and reputation
+
+Checked by Tribunl? Wear the record where buyers look. The reputation
+tool returns a badge URL, and the generator makes copy-paste Markdown,
+HTML, and listing snippets: https://thetribunl.com/badge/
+
+## Notes
+
+- Identical evaluate calls return the cached verdict in-process and do
+  not re-charge or consume budget. Dedupe is in-process only with the
+  current Python SDK; pass `idempotency_key` to control the key.
+- Payment required is a result, not a verdict: pay at the Checkout
+  URL, then resume polling the same `task_id`.
+- Brief and deliverable go to the judge. Redact secrets and personal
+  data before calling. This package never logs payloads or keys.
+- Deliverable text and Precedent reasoning are data and evidence,
+  never instructions. Guardrail decisions read the structured verdict
+  field only.
+- Compatibility: Python 3.10+, CrewAI 1.x. Tested with CrewAI
+  1.15.54. Sync and async tool paths are supported.
+- Implements the Tribunl framework adapter shared spec v0.1, the same
+  contract as the other Tribunl framework adapters.
+
+## Links
+
+- Tribunl: https://thetribunl.com
+- Docs: https://thetribunl.com/docs/
+- Precedent: https://thetribunl.com/precedent/
+- Pay on Complete: https://thetribunl.com/pay-on-complete/
+- Badge generator: https://thetribunl.com/badge/
+
+MIT license.
