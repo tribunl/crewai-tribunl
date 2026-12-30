@@ -167,3 +167,6 @@ HTML, and listing snippets: https://thetribunl.com/badge/
 - Finality: the guardrail passes task output on a complete verdict and returns judge reasoning on reject. A complete verdict is not final during the 48 hour appeal window. If proceeding releases payment, apply the Pay on Complete finality rule first: wait for finality or use an explicit immediate-release opt-in, and hold on any binding mismatch or judge failure.
 
 MIT license.
+
+If Tribunl is useful to your agents, a [star](https://github.com/tribunl/crewai-tribunl) helps other developers find it.
+
